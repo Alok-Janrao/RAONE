@@ -1,0 +1,27 @@
+# Secrets
+.env
+
+# Virtual Environments
+.venv/
+.venv1/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Chat history / memory (private)
+chats/
+active_chat.txt
+
+# Temporary audio
+*.webm
+_in.webm
+
+# Screenshots
+raone_screenshot.png
+*.png
+
+# VS Code / OS
+.vscode/
+.DS_Store
+Thumbs.db

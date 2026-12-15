@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAONE</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Background layers -->
+    <div class="bg-grid"></div>
+    <div class="bg-vignette"></div>
+
+    <!-- Top-bar system controls -->
+        <div class="top-bar">
+        <div id="wakeToggle" class="top-icon" style="border: 1px solid #6272a4; border-radius: 4px; padding: 4px 8px; font-size: 11px; font-weight: bold; cursor: pointer;">🎙️ WAKE OFF</div>
+        <div id="clapToggle" class="top-icon" style="border: 1px solid #6272a4; border-radius: 4px; padding: 4px 8px; font-size: 11px; font-weight: bold; cursor: pointer;">👏 OFF</div>
+        <div class="top-icon">⚙</div>
+        <div class="top-icon">▢</div>
+        <div class="top-icon">✕</div>
+    </div>
+
+    <!-- ============ LEFT STATS ============ -->
+    <aside class="stats left">
+        <div class="stat-block">
+            <div class="stat-ring">
+                <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><circle class="progress" cx="50" cy="50" r="42"/></svg>
+                <span class="ring-label">CPU</span>
+            </div>
+            <div class="stat-body">
+                <div class="stat-label">CPU</div>
+                <div class="stat-value" data-value="cpu">24<small>%</small></div>
+                <div class="stat-sub" data-sub="cpu">3.8 GHz</div>
+                <svg class="wave" viewBox="0 0 200 40" preserveAspectRatio="none">
+                    <path class="wave-line" data-wave="cpu"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="stat-block">
+            <div class="stat-ring">
+                <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><circle class="progress" cx="50" cy="50" r="42"/></svg>
+                <span class="ring-label">RAM</span>
+            </div>
+            <div class="stat-body">
+                <div class="stat-label">RAM</div>
+                <div class="stat-value" data-value="ram">42<small>%</small></div>
+                <div class="stat-sub" data-sub="ram">6.7 / 16 GB</div>
+                <svg class="wave" viewBox="0 0 200 40" preserveAspectRatio="none">
+                    <path class="wave-line" data-wave="ram"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="stat-block">
+            <div class="stat-ring">
+                <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><circle class="progress" cx="50" cy="50" r="42"/></svg>
+                <span class="ring-label">GPU</span>
+            </div>
+            <div class="stat-body">
+                <div class="stat-label">GPU</div>
+                <div class="stat-value" data-value="gpu">12<small>%</small></div>
+                <div class="stat-sub" data-sub="gpu">0.6 / 8 GB</div>
+                <svg class="wave" viewBox="0 0 200 40" preserveAspectRatio="none">
+                    <path class="wave-line" data-wave="gpu"/>
+                </svg>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ============ CENTER: 3D NEURAL BRAIN ============ -->
+    <main class="center">
+        <div class="brain-stage" id="brainStage">
+            <div class="ring-deco ring-1"></div>
+            <div class="ring-deco ring-2"></div>
+            <div class="ring-deco ring-3"></div>
+            <div class="brain-halo"></div>
+
+            <!-- 3D brain canvas -->
+            <canvas id="brainCanvas"></canvas>
+        </div>
+
+        <div class="mic-area">
+            <div class="mic-waves left-waves">
+                <span></span><span></span><span></span><span></span>
+            </div>
+            <button class="mic-button" id="micBtn">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
+                    <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/>
+                </svg>
+            </button>
+            <div class="mic-waves right-waves">
+                <span></span><span></span><span></span><span></span>
+            </div>
+        </div>
+
+        <div class="listening">
+            <div class="listening-label">LISTENING FOR :</div>
+            <div class="listening-phrase">"HEY RAONE"</div>
+        </div>
+    </main>
+
+    <!-- ============ RIGHT STATS ============ -->
+    <aside class="stats right">
+        <div class="stat-row">
+            <div class="stat-row-icon">🌡</div>
+            <div class="stat-row-body">
+                <div class="stat-row-label">TEMP</div>
+                <div class="stat-row-value" data-value="temp">48°C</div>
+                <div class="stat-row-sub">(CPU)</div>
+            </div>
+        </div>
+        <div class="stat-row">
+            <div class="stat-row-icon">▤</div>
+            <div class="stat-row-body">
+                <div class="stat-row-label">DISP</div>
+                <div class="stat-row-value" data-value="disk">62%</div>
+                <div class="stat-row-sub">(C:)</div>
+            </div>
+        </div>
+        <div class="stat-row">
+            <div class="stat-row-icon">◈</div>
+            <div class="stat-row-body">
+                <div class="stat-row-label">NETWORK</div>
+                <div class="stat-row-value small">↓ 2.4 KB/s</div>
+                <div class="stat-row-value small">↑ 1.1 KB/s</div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Sparkle icon -->
+    <div class="sparkle" id="sparkle">
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+            <path d="M12 2l1.5 6.5L20 10l-6.5 1.5L12 18l-1.5-6.5L4 10l6.5-1.5z"/>
+        </svg>
+    </div>
+
+    <script type="module" src="script.js"></script>
+</body>
+</html>
