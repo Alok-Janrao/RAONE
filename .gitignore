@@ -20,6 +20,7 @@ _in.webm
 # Screenshots
 raone_screenshot.png
 *.png
+!screenshot.png
 
 # VS Code / OS
 .vscode/

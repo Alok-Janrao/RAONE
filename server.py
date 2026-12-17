@@ -62,6 +62,10 @@ def css():
 def js():
     return FileResponse(HUD / "script.js", media_type="application/javascript")
 
+@app.get("/hologram.js")
+def hologram_js():
+    return FileResponse(HUD / "hologram.js", media_type="application/javascript")
+
 @app.get("/stats")
 def stats():
     if psutil is None:
@@ -95,7 +99,7 @@ def chat(req: ChatReq):
 
     # ── 1. Identity Lock ──
     if "who are you" in lower_user or "your name" in lower_user or "who made you" in lower_user:
-        reply = "I am RAONE, your personal AI interface, created by Aniket."
+        reply = "I am RAONE, your personal AI interface, created by Alok Janrao."
         messages.append({"role": "user", "content": user})
         messages.append({"role": "assistant", "content": reply})
         raone.save_memory(chat_name, messages)
@@ -147,7 +151,7 @@ def chat(req: ChatReq):
 
     # ── 4. Tool Prompt Setup ──
     tool_prompt = """
-    YOUR IDENTITY: You are RAONE, a highly advanced AI created by Aniket. You are NOT ChatGPT.
+    YOUR IDENTITY: You are RAONE, a highly advanced AI created by Alok Janrao. You are NOT ChatGPT.
     You have access to live web search results when provided below.
     
     You are a strict function-calling router. You do NOT chat when a tool is requested.

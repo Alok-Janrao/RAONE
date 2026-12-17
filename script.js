@@ -1,5 +1,6 @@
+
 /* ============================================================
-   RAONE HUD — script.js (CONTINUOUS CONVERSATION MODE)
+   RAONE HUD — script.js (FINAL CLEAN)
    ============================================================ */
 
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js";
@@ -7,13 +8,16 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.m
 let brainGroup = null;
 let brainRenderer = null;
 
+/* ============================================================
+   1. THREE.JS 3D NEURAL BRAIN
+   ============================================================ */
 function initBrain() {
     const canvas = document.getElementById('brainCanvas');
     const stage  = document.getElementById('brainStage');
     if (!canvas || !stage) return;
 
-    let W = stage.clientWidth  || 520;
-    let H = stage.clientHeight || 520;
+    let W = stage.clientWidth  || 640;
+    let H = stage.clientHeight || 470;
 
     const scene = new THREE.Scene();
     scene.background = null;
@@ -355,18 +359,18 @@ async function transcribeAndChat(audioBlob) {
             return;
         }
 
-        // Check STOP words in voice command
         const cleaned = text.toLowerCase().replace(/[.,!?]/g, "");
         if (STOP_WORDS.some(w => cleaned.includes(w))) {
             console.log("%c[WAKE] Stop command detected. Going to sleep.", "color:#ff5555;");
             isAwakeMode = false;
             setState(State.IDLE);
             const btn = document.getElementById("wakeToggle");
-            if (btn) { btn.textContent = "🎙️ WAKE OFF"; btn.style.color = "#6272a4"; btn.style.borderColor = "#6272a4"; }
+            if (btn) { btn.textContent = "● WAKE OFF"; btn.style.color = "#6272a4"; btn.style.borderColor = "#6272a4"; }
             return;
         }
 
         console.log("[RAONE] heard:", text);
+        appendChat("user", text);
 
         const chatRes = await fetch("/chat", {
             method: "POST",
@@ -381,6 +385,7 @@ async function transcribeAndChat(audioBlob) {
             return;
         }
         console.log("[RAONE] reply:", reply);
+        appendChat("ai", reply);
 
         setState(State.SPEAKING);
         await fetch("/speak", {
@@ -420,6 +425,7 @@ function initSparkle() {
 async function sendTextMessage(text) {
     if (!text) return;
     setState(State.THINKING);
+    appendChat("user", text);
     try {
         const chatRes = await fetch("/chat", {
             method: "POST",
@@ -429,6 +435,7 @@ async function sendTextMessage(text) {
         const chatData = await chatRes.json();
         const reply = (chatData.reply || "").trim();
         if (!reply) { setState(State.IDLE); return; }
+        appendChat("ai", reply);
         setState(State.SPEAKING);
         await fetch("/speak", {
             method: "POST",
@@ -453,7 +460,7 @@ function initMicButton() {
 }
 
 /* ============================================================
-   7. WAKE WORD — ONE-TIME TRIGGER → CONTINUOUS MODE → STOP WORD
+   7. WAKE WORD
    ============================================================ */
 let wakeWordActive = false;
 let recognition = null;
@@ -475,7 +482,7 @@ function startWakeWordDetection() {
         wakeWordActive = true;
         isAwakeMode = false;
         const btn = document.getElementById("wakeToggle");
-        if (btn) { btn.textContent = "🎙️ WAKE ON"; btn.style.color = "#50fa7b"; btn.style.borderColor = "#50fa7b"; }
+        if (btn) { btn.textContent = "● WAKE ON"; btn.style.color = "#50fa7b"; btn.style.borderColor = "#50fa7b"; }
         console.log("%c[WAKE] Listening for: LANKESH / AADESH", "color:#50fa7b; font-weight:bold;");
     };
 
@@ -489,31 +496,28 @@ function startWakeWordDetection() {
         console.log("[WAKE] Heard:", cleaned);
 
         if (STOP_WORDS.some(w => cleaned.includes(w))) {
-            console.log("%c[WAKE] STOP word detected! Going to sleep.", "color:#ff5555; font-weight:bold;");
             try { recognition.stop(); } catch(e) {}
             wakeWordActive = false;
             isAwakeMode = false;
             const btn = document.getElementById("wakeToggle");
-            if (btn) { btn.textContent = "🎙️ WAKE OFF"; btn.style.color = "#6272a4"; btn.style.borderColor = "#6272a4"; }
+            if (btn) { btn.textContent = "● WAKE OFF"; btn.style.color = "#6272a4"; btn.style.borderColor = "#6272a4"; }
             return;
         }
 
         const triggered = WAKE_WORDS.some(w => cleaned.includes(w));
         if (triggered && !isAwakeMode) {
-            console.log("%c[WAKE] Triggered! Entering continuous awake mode.", "color:#ffb86c; font-weight:bold;");
             try { recognition.stop(); } catch(e) {}
             wakeWordActive = false;
             isAwakeMode = true;
             const btn = document.getElementById("wakeToggle");
-            if (btn) { btn.textContent = "🎙️ AWAKE"; btn.style.color = "#ffb86c"; btn.style.borderColor = "#ffb86c"; }
+            if (btn) { btn.textContent = "● AWAKE"; btn.style.color = "#00d9ff"; btn.style.borderColor = "#00d9ff"; }
             setTimeout(() => startListening(), 400);
         }
     };
 
     recognition.onerror = (event) => {
-        console.warn("[WAKE] Error:", event.error);
         if (event.error === "not-allowed") {
-            alert("Microphone access denied. Allow microphone in Edge settings.");
+            alert("Microphone access denied.");
             stopWakeWordDetection();
         }
         if (event.error === "no-speech" && wakeWordActive) {
@@ -535,8 +539,7 @@ function stopWakeWordDetection() {
     isAwakeMode = false;
     if (recognition) { try { recognition.stop(); } catch(e) {} }
     const btn = document.getElementById("wakeToggle");
-    if (btn) { btn.textContent = "🎙️ WAKE OFF"; btn.style.color = "#6272a4"; btn.style.borderColor = "#6272a4"; }
-    console.log("%c[WAKE] Stopped.", "color:#6272a4;");
+    if (btn) { btn.textContent = "● WAKE OFF"; btn.style.color = "#6272a4"; btn.style.borderColor = "#6272a4"; }
 }
 
 function initWakeToggle() {
@@ -549,13 +552,104 @@ function initWakeToggle() {
 }
 
 /* ============================================================
-   8. BOOT
+   8. CHAT / DOCK / TOOLS / TASKS / ACTIONS
+   ============================================================ */
+function appendChat(role, text) {
+    const log = document.getElementById("chatLog");
+    if (!log) return;
+    const div = document.createElement("div");
+    div.className = `chat-msg ${role}`;
+    div.textContent = text;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+}
+
+function initChatAndDock() {
+    const drawer       = document.getElementById("chatDrawer");
+    const input        = document.getElementById("chatInput");
+    const sendBtn      = document.getElementById("chatSend");
+    const closeChat    = document.getElementById("closeChat");
+    const toolsModal   = document.getElementById("toolsModal");
+    const closeTools   = document.getElementById("closeTools");
+    const tasksModal   = document.getElementById("tasksModal");
+    const closeTasks   = document.getElementById("closeTasks");
+    const actionsModal = document.getElementById("actionsModal");
+    const closeActions = document.getElementById("closeActions");
+
+    if (closeChat)    closeChat.onclick    = () => drawer?.classList.add("hidden");
+    if (closeTools)   closeTools.onclick   = () => toolsModal?.classList.add("hidden");
+    if (closeTasks)   closeTasks.onclick   = () => tasksModal?.classList.add("hidden");
+    if (closeActions) closeActions.onclick = () => actionsModal?.classList.add("hidden");
+
+    async function runCommand(cmd) {
+        if (!cmd) return;
+        appendChat("user", cmd);
+        try {
+            const res = await fetch("/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: cmd }),
+            });
+            const data = await res.json();
+            const reply = (data.reply || "").trim();
+            appendChat("ai", reply || "[no reply]");
+            await fetch("/speak", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ text: reply }),
+            });
+        } catch (e) {
+            appendChat("system", "[error: " + e + "]");
+        }
+    }
+
+    function sendChat() {
+        const text = (input?.value || "").trim();
+        if (!text) return;
+        if (input) input.value = "";
+        runCommand(text);
+    }
+
+    if (sendBtn) sendBtn.onclick = sendChat;
+    if (input) input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); sendChat(); }
+    });
+
+    document.querySelectorAll("[data-dock]").forEach((el) => {
+        el.addEventListener("click", () => {
+            const action = el.dataset.dock;
+            if (action === "chat") drawer?.classList.toggle("hidden");
+            else if (action === "tools") toolsModal?.classList.toggle("hidden");
+            else if (action === "tasks") tasksModal?.classList.toggle("hidden");
+            else if (action === "actions") actionsModal?.classList.toggle("hidden");
+            else if (action === "files") {
+                runCommand("Open File Explorer");
+                window.open("file:///C:/Users/Admin/Desktop/RAONE-HUD", "_blank");
+            } else if (action === "apps") toolsModal?.classList.remove("hidden");
+            else if (action === "desktop") window.open("https://www.google.com", "_blank");
+        });
+    });
+
+    document.querySelectorAll(".tool-card").forEach((card) => {
+        card.addEventListener("click", () => {
+            const cmd = card.dataset.cmd;
+            toolsModal?.classList.add("hidden");
+            tasksModal?.classList.add("hidden");
+            actionsModal?.classList.add("hidden");
+            runCommand(cmd);
+        });
+    });
+}
+
+/* ============================================================
+   9. BOOT
    ============================================================ */
 window.addEventListener("DOMContentLoaded", () => {
     initBrain();
     initMicButton();
     initSparkle();
     initWakeToggle();
+    initChatAndDock();
     setState(State.IDLE);
     fetchStats();
     setInterval(fetchStats, 1000);
