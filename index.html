@@ -5,10 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RAONE — Ten Minds. One Intelligence.</title>
     <link rel="stylesheet" href="style.css">
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+      }
+    }
+    </script>
 </head>
 <body>
 
-    <!-- Background layers -->
     <div class="bg-grid"></div>
     <div class="bg-vignette"></div>
     <div class="sanskrit-ring"></div>
@@ -16,31 +23,31 @@
     <!-- Top Bar -->
     <header class="top-bar">
         <div class="brand">
-            <div class="brand-lion">🦁</div>
             <div>
                 <h1>RAONE</h1>
                 <p>— Ten Minds. One Intelligence. —</p>
             </div>
         </div>
 
-              <div class="top-controls">
-            <div id="wakeToggle" class="status-pill wake-btn">● WAKE OFF</div>
-           
+        <div class="top-controls">
+            <div id="wakeToggle" class="status-pill wake-btn">👑 WAKE OFF</div>
+            <div class="hud-btn icon-btn" id="themeBtn" title="Toggle Gold/Cyan">🌙</div>
+            <div class="hud-btn icon-btn" title="Settings">⚙</div>
         </div>
     </header>
 
-    <!-- Left Panel: System Monitor & Network -->
+    <!-- LEFT PANEL -->
     <aside class="panel left-panel">
         <div class="panel-title">✦ SYSTEM MONITOR</div>
 
         <div class="three-rings">
             <div class="mini-ring">
                 <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><circle class="progress" cx="50" cy="50" r="42"/></svg>
-                <div class="ring-center"><span>CPU</span><b data-value="cpu">21%</b></div>
+                <div class="ring-center"><span>CPU</span><b data-value="cpu">25%</b></div>
             </div>
             <div class="mini-ring">
                 <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><circle class="progress" cx="50" cy="50" r="42"/></svg>
-                <div class="ring-center"><span>RAM</span><b data-value="ram">84%</b></div>
+                <div class="ring-center"><span>RAM</span><b data-value="ram">87%</b></div>
             </div>
             <div class="mini-ring">
                 <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><circle class="progress" cx="50" cy="50" r="42"/></svg>
@@ -49,19 +56,19 @@
         </div>
 
         <div class="usage-row">
-            <div class="usage-label"><span>⚙ CPU Usage</span><b data-value="cpu">21%</b></div>
+            <div class="usage-label"><span>CPU Usage</span><b data-value="cpu">25%</b></div>
             <svg class="wave" viewBox="0 0 200 30" preserveAspectRatio="none">
                 <path class="wave-line" d="M0,20 L20,12 L40,22 L60,8 L80,18 L100,10 L120,24 L140,14 L160,20 L180,9 L200,16"/>
             </svg>
         </div>
         <div class="usage-row">
-            <div class="usage-label"><span>▤ RAM Usage</span><b data-sub="ram">6.6 / 7.8 GB</b></div>
+            <div class="usage-label"><span>RAM Usage</span><b data-sub="ram">6.9 / 7.8 GB</b></div>
             <svg class="wave" viewBox="0 0 200 30" preserveAspectRatio="none">
                 <path class="wave-line" d="M0,15 L25,18 L50,14 L75,16 L100,12 L125,19 L150,15 L175,17 L200,14"/>
             </svg>
         </div>
         <div class="usage-row">
-            <div class="usage-label"><span>▣ GPU Usage</span><b data-value="gpu">0%</b></div>
+            <div class="usage-label"><span>GPU Usage</span><b data-value="gpu">0%</b></div>
             <svg class="wave" viewBox="0 0 200 30" preserveAspectRatio="none">
                 <path class="wave-line" d="M0,20 L25,15 L50,16 L75,14 L100,17 L125,15 L150,18 L175,15 L200,16"/>
             </svg>
@@ -79,7 +86,7 @@
         </svg>
     </aside>
 
-    <!-- Center Stage: Clean Orbital Rings + Energy Pedestal (NO Ravan Faces) -->
+    <!-- CENTER STAGE -->
     <main class="center">
         <div class="brain-stage" id="brainStage">
             <div class="ring-deco ring-1"></div>
@@ -89,22 +96,20 @@
             <canvas id="brainCanvas"></canvas>
         </div>
 
-        <!-- Listening Bar -->
         <div class="listening-bar">
             <div class="waveform-mini left">
                 <span></span><span></span><span></span><span></span><span></span>
             </div>
             <div class="listening">
-                <div class="listening-label">RAONE IS LISTENING...</div>
-                <div class="listening-phrase">"Say Lankesh to command..."</div>
+                <div class="listening-label">LISTENING FOR :</div>
+                <div class="listening-phrase">"LANKESH"</div>
             </div>
             <div class="waveform-mini right">
                 <span></span><span></span><span></span><span></span><span></span>
             </div>
         </div>
 
-        <!-- Mic & Dock -->
-                <div class="mic-area">
+        <div class="mic-area">
             <div class="dock-item" data-dock="files">📁<span>Files</span></div>
             <div class="dock-item" data-dock="apps">▦<span>Apps</span></div>
             <div class="dock-item" data-dock="desktop">🖥<span>Desktop</span></div>
@@ -122,9 +127,39 @@
         </div>
     </main>
 
+    <!-- RIGHT PANEL -->
+    <aside class="panel right-panel">
+        <div class="panel-title">⚡ QUICK ACCESS</div>
+        <div class="quick-grid">
+            <button class="quick-card" data-cmd="Open File Explorer">📁<span>Projects</span></button>
+            <button class="quick-card" data-cmd="Open notepad">👑<span>RAONE Tools</span></button>
+            <button class="quick-card" data-cmd="What is the latest AI news?">🤖<span>AI Hub</span></button>
+            <button class="quick-card" data-cmd="Open YouTube">▶<span>YouTube</span></button>
+            <button class="quick-card" data-cmd="Play music">🎵<span>Music</span></button>
+            <button class="quick-card" data-cmd="Lock my PC">⚙<span>Settings</span></button>
+        </div>
+
+        <div class="panel-divider"></div>
+
+        <div class="panel-title">📅 TODAY'S STATUS</div>
+        <div class="status-list">
+            <div class="status-row"><span>🎓 College</span><b>10:00 AM – 5:00 PM</b></div>
+            <div class="status-row"><span>📖 Study Focus</span><b>AI & DSA</b></div>
+            <div class="status-row"><span>🏃 Fitness Goal</span><b>Run 5 km</b></div>
+        </div>
+
+        <div class="panel-divider"></div>
+
+        <div class="panel-title">⚡ QUICK COMMANDS</div>
+        <div class="cmd-list">
+            <button class="cmd-row" data-cmd="go to standby"><span>🌙 Viram</span><b>(Standby)</b></button>
+            <button class="cmd-row" data-cmd="wake up RAONE"><span>👑 Maharaj</span><b>(Open RAONE)</b></button>
+        </div>
+    </aside>
+
     <!-- Bottom Corners -->
     <div class="bottom-left-quote">
-        <p>"Yatna hi safalta ka mool hai."</p>
+        <p>“Yatra hi satyata ka mool hai.”</p>
         <small>— RAONE</small>
     </div>
 
@@ -134,18 +169,16 @@
         <span>v2.0.0</span>
     </div>
 
-    <!-- Sparkle icon for text prompt -->
     <div class="sparkle" id="sparkle" title="Type command">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
             <path d="M12 2l1.5 6.5L20 10l-6.5 1.5L12 18l-1.5-6.5L4 10l6.5-1.5z"/>
         </svg>
     </div>
 
-    <!-- Hidden compatibility elements for script.js -->
     <span data-value="temp" style="display:none"></span>
     <span data-value="disk" style="display:none"></span>
 
-        <!-- ============ CHAT HISTORY / TEXT DRAWER ============ -->
+    <!-- CHAT DRAWER -->
     <div id="chatDrawer" class="chat-drawer hidden">
         <div class="chat-header">
             <span>💬 RAONE CHAT HISTORY</span>
@@ -160,7 +193,25 @@
         </div>
     </div>
 
-        <!-- ============ TASKS MODAL ============ -->
+    <!-- TOOLS MODAL -->
+    <div id="toolsModal" class="tools-modal hidden">
+        <div class="chat-header">
+            <span>🛠 QUICK TOOLS</span>
+            <button id="closeTools" class="hud-btn">✕</button>
+        </div>
+        <div class="tools-grid">
+            <button class="tool-card" data-cmd="Lock my PC">🔒 Lock PC</button>
+            <button class="tool-card" data-cmd="Take a screenshot">📸 Screenshot</button>
+            <button class="tool-card" data-cmd="Mute volume">🔇 Mute</button>
+            <button class="tool-card" data-cmd="Play music">🎵 Play/Pause</button>
+            <button class="tool-card" data-cmd="Open YouTube">▶️ Open YouTube</button>
+            <button class="tool-card" data-cmd="Open notepad">📝 Open Notepad</button>
+            <button class="tool-card" data-cmd="Set a timer for 1 minute">⏱ Timer 1m</button>
+            <button class="tool-card" data-cmd="Check my emails">📧 Check Emails</button>
+        </div>
+    </div>
+
+    <!-- TASKS MODAL -->
     <div id="tasksModal" class="tools-modal hidden">
         <div class="chat-header">
             <span>☰ ACTIVE TASKS & ALARMS</span>
@@ -176,7 +227,7 @@
         </div>
     </div>
 
-    <!-- ============ ACTIONS MODAL ============ -->
+    <!-- ACTIONS MODAL -->
     <div id="actionsModal" class="tools-modal hidden">
         <div class="chat-header">
             <span>⚡ QUICK ACTIONS</span>
@@ -191,6 +242,7 @@
             <button class="tool-card" data-cmd="Open google.com">🌐 Google</button>
         </div>
     </div>
-        <script type="module" src="script.js"></script>
+
+    <script type="module" src="script.js"></script>
 </body>
 </html>

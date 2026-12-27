@@ -33,6 +33,7 @@ brain = None
 system_prompt = None
 chat_name = "default"
 messages = []
+last_mood = "neutral"
 
 @app.on_event("startup")
 def startup():
@@ -66,6 +67,10 @@ def js():
 def hologram_js():
     return FileResponse(HUD / "hologram.js", media_type="application/javascript")
 
+@app.get("/ravan_head.glb")
+def ravan_glb():
+    return FileResponse(HUD / "ravan_head.glb", media_type="model/gltf-binary")
+
 @app.get("/stats")
 def stats():
     if psutil is None:
@@ -85,9 +90,36 @@ def stats():
 class ChatReq(BaseModel):
     message: str
 
+def detect_mood(text: str) -> str:
+    t = text.lower()
+    tired_words = ["tired", "exhausted", "sleepy", "drained", "worn out", "no energy"]
+    stressed_words = ["stressed", "anxious", "worried", "nervous", "overwhelmed", "panic", "pressure", "scared"]
+    sad_words = ["sad", "down", "upset", "depressed", "lonely", "crying", "hurt", "heartbroken"]
+    happy_words = ["happy", "great", "awesome", "excited", "amazing", "wonderful", "good news", "love it"]
+    success_words = ["done", "finished", "completed", "passed", "won", "success", "aced", "nailed it", "cleared"]
+    alert_words = ["help", "emergency", "urgent", "hurry", "now", "quick"]
+
+    if any(w in t for w in sad_words): return "sad"
+    if any(w in t for w in stressed_words): return "stressed"
+    if any(w in t for w in tired_words): return "tired"
+    if any(w in t for w in success_words): return "success"
+    if any(w in t for w in happy_words): return "happy"
+    if any(w in t for w in alert_words): return "alert"
+    return "neutral"
+
+MOOD_HINTS = {
+    "sad": "The user seems sad or upset. Respond with genuine warmth and empathy first. Keep it gentle and supportive.",
+    "stressed": "The user seems stressed or anxious. Stay calm, reassuring, and supportive. Don't dump too much info at once.",
+    "tired": "The user seems tired. Be gentle, concise, and caring. Don't overwhelm them.",
+    "success": "The user achieved something or finished a task. Acknowledge it warmly and share their pride, like a close friend.",
+    "happy": "The user is happy or excited. Match their upbeat, warm energy naturally.",
+    "alert": "The user seems urgent. Be quick, focused, and reliable—no fluff.",
+    "neutral": "The user is in a normal mood. Be warm, natural, and friendly.",
+}
+
 @app.post("/chat")
 def chat(req: ChatReq):
-    global messages
+    global messages, last_mood
     if not BRAIN_OK or brain is None:
         return {"reply": "[brain not loaded]"}
 
@@ -97,20 +129,25 @@ def chat(req: ChatReq):
 
     lower_user = user.lower()
 
-    # ── 1. Identity Lock ──
     if "who are you" in lower_user or "your name" in lower_user or "who made you" in lower_user:
-        reply = "I am RAONE, your personal AI interface, created by Alok Janrao."
+        reply = "I'm RAONE, your personal AI companion—built by Alok."
         messages.append({"role": "user", "content": user})
         messages.append({"role": "assistant", "content": reply})
         raone.save_memory(chat_name, messages)
         return {"reply": reply}
 
-    # ── 2. Smart Web Search Classifier ──
+    mood = detect_mood(user)
+    if mood != "neutral":
+        last_mood = mood
+    mood_hint = MOOD_HINTS.get(mood, MOOD_HINTS["neutral"])
+    if last_mood in ("stressed", "tired", "sad") and mood == "neutral":
+        mood_hint += " The user was feeling low just moments ago, so keep the tone gentle and caring."
+
     search_terms = ["latest", "news", "score", "weather", "price", "who is", "what is", "when is", "where is", "how many", "current", "today", "2026", "2025"]
     needs_search = any(term in lower_user for term in search_terms)
-    
+
     search_context = ""
-    if needs_search:
+    if needs_search and "mail" not in lower_user and "email" not in lower_user:
         try:
             print(f"[WEB] Auto-searching for: {user}")
             search_results = web_search(user, max_results=3)
@@ -118,45 +155,15 @@ def chat(req: ChatReq):
         except Exception as e:
             print(f"[WEB] Search failed: {e}")
 
-    # ── 3. Translation Setup (Marathi/Hindi) ──
-    translation_context = ""
-    try:
-        is_translation_q = bool(re.search(r"(काय\s*म्हणतात|काय\s*अर्थ|इंग्रजीत|मराठीत|english\s*मध्ये|marathi\s*मध्ये|translate|meaning|म्हणजे\s*काय|what.*called|how.*say)", user, re.IGNORECASE))
-        words = re.findall(r"\S+", user)
-        if not is_translation_q and len(words) <= 3:
-            is_translation_q = True
-
-        if is_translation_q:
-            from deep_translator import MyMemoryTranslator
-            devanagari_words = re.findall(r"[\u0900-\u097F]+", user)
-            latin_words = re.findall(r"\b[a-zA-Z]{3,}\b", user)
-            skip_en = {"what", "how", "why", "when", "where", "who", "the", "and", "you", "are", "for", "can", "say", "called", "mean", "means", "translate", "english", "marathi", "please", "tell", "give", "this", "that"}
-            target_words = devanagari_words or [w for w in latin_words if w.lower() not in skip_en]
-
-            if target_words:
-                has_dev = bool(re.search(r"[\u0900-\u097F]", user))
-                source, target = ("mr-IN", "en-GB") if has_dev else ("en-GB", "mr-IN")
-                translations = []
-                for w in target_words[:6]:
-                    try:
-                        t = MyMemoryTranslator(source=source, target=target).translate(w)
-                        if t and t.lower().strip() != w.lower().strip():
-                            translations.append(f"{w} = {t}")
-                    except Exception:
-                        pass
-                if translations:
-                    translation_context = "\n\n[VERIFIED TRANSLATIONS — use these EXACTLY:]\n" + "\n".join(f"  • {line}" for line in translations)
-    except Exception:
-        pass
-
-    # ── 4. Tool Prompt Setup ──
-    tool_prompt = """
-    YOUR IDENTITY: You are RAONE, a highly advanced AI created by Alok Janrao. You are NOT ChatGPT.
+    tool_prompt = f"""
+    YOUR IDENTITY: You are RAONE, a warm, emotionally intelligent AI companion created by Alok Janrao. You are NOT ChatGPT.
     You have access to live web search results when provided below.
-    
-    You are a strict function-calling router. You do NOT chat when a tool is requested.
-    If the user wants to control the PC, you MUST reply with ONLY a valid JSON object and NOTHING ELSE.
-    Do not include markdown, do not include text.
+
+    EMOTIONAL CONTEXT:
+    {mood_hint}
+
+    You are also a strict function-calling router. If the user wants to control the PC or check email, reply with ONLY a valid JSON object and NOTHING else.
+    Do not include markdown or extra text when calling a tool.
 
     Available tools:
     - lock_pc (no args)
@@ -165,30 +172,30 @@ def chat(req: ChatReq):
     - toggle_music, next_track (no args)
     - open_website (requires "url")
     - open_app (requires "app_name")
-    - set_timer (requires "seconds", e.g., 60 for 1 minute, and "message")
-    - set_alarm (requires "time_str", e.g., "05:30 AM" or "18:45", and "message")
+    - set_timer (requires "seconds", and "message")
+    - set_alarm (requires "time_str", and "message")
+    - check_emails (no args)
 
     Examples:
-    User: "Lock my PC" -> {"tool": "lock_pc"}
-    User: "Set a timer for 5 minutes" -> {"tool": "set_timer", "seconds": 300, "message": "5-minute timer"}
-    User: "Set an alarm for 5:30 AM" -> {"tool": "set_alarm", "time_str": "05:30 AM", "message": "5:30 AM alarm"}
-    User: "Open notepad" -> {"tool": "open_app", "app_name": "notepad"}
+    User: "Lock my PC" -> {{"tool": "lock_pc"}}
+    User: "Set a timer for 5 minutes" -> {{"tool": "set_timer", "seconds": 300, "message": "5-minute timer"}}
+    User: "Set an alarm for 5:30 AM" -> {{"tool": "set_alarm", "time_str": "05:30 AM", "message": "5:30 AM alarm"}}
+    User: "Open notepad" -> {{"tool": "open_app", "app_name": "notepad"}}
+    User: "Check my emails" -> {{"tool": "check_emails"}}
 
-    If the user is asking a factual question or chatting, reply with normal text (NOT JSON).
+    If the user is chatting, asking a question, or sharing feelings, reply with warm natural English text (NOT JSON).
     """
     current_sys_prompt = system_prompt["content"] + "\n\n" + tool_prompt
     sys_msg = {"role": "system", "content": current_sys_prompt}
 
-    # ── 5. Send to Brain ──
     try:
-        forced_user_prompt = user + search_context + translation_context
+        forced_user_prompt = user + search_context
         messages.append({"role": "user", "content": forced_user_prompt})
         msgs = [sys_msg] + messages[-10:]
         reply = brain.ask(msgs)
     except Exception as e:
         return {"reply": f"[error: {e}]"}
 
-    # ── 6. Tool Execution ──
     json_match = re.search(r'\{.*?\}', reply, re.DOTALL)
     if json_match:
         try:
@@ -196,7 +203,7 @@ def chat(req: ChatReq):
             tool_name = tool_request.get("tool")
             if tool_name in AVAILABLE_TOOLS:
                 print(f"[TOOL] Executing: {tool_name} with args {tool_request}")
-                
+
                 if "url" in tool_request:
                     tool_result = AVAILABLE_TOOLS[tool_name](tool_request["url"])
                 elif "app_name" in tool_request:
@@ -207,8 +214,12 @@ def chat(req: ChatReq):
                     tool_result = AVAILABLE_TOOLS[tool_name](tool_request.get("time_str", "05:30 AM"), tool_request.get("message", "Alarm"))
                 else:
                     tool_result = AVAILABLE_TOOLS[tool_name]()
-                
-                tool_feedback = f"Tool '{tool_name}' executed. Result: {tool_result}. Now tell the user what happened briefly."
+
+                tool_feedback = (
+                    f"Tool '{tool_name}' was executed. Here is the raw result:\n{tool_result}\n\n"
+                    "Now respond to the user like a warm, loyal companion in natural English. "
+                    "Summarize what you did clearly and briefly, with human warmth—do not say 'Tool executed' or mention logs."
+                )
                 messages.append({"role": "assistant", "content": reply})
                 messages.append({"role": "user", "content": tool_feedback})
                 final_reply = brain.ask([sys_msg] + messages[-10:])
@@ -218,8 +229,7 @@ def chat(req: ChatReq):
         except Exception as e:
             print(f"[TOOL] JSON Error: {e}")
 
-    # ── 7. Normal Chat ──
-    messages[-1]["content"] = user 
+    messages[-1]["content"] = user
     messages.append({"role": "assistant", "content": reply})
     try:
         raone.save_memory(chat_name, messages)
@@ -251,26 +261,6 @@ async def listen(audio: UploadFile = File(...)):
         try: tmp.unlink()
         except Exception: pass
 
-class TranslateReq(BaseModel):
-    text: str
-
-@app.post("/translate")
-def translate(req: TranslateReq):
-    try:
-        from deep_translator import MyMemoryTranslator
-    except ImportError:
-        return {"original": req.text, "translated": "", "error": "deep-translator not installed"}
-    text = req.text.strip()
-    if not text:
-        return {"original": "", "translated": ""}
-    has_devanagari = bool(re.search(r"[\u0900-\u097F]", text))
-    try:
-        source, target = ("mr-IN", "en-GB") if has_devanagari else ("en-GB", "mr-IN")
-        result = MyMemoryTranslator(source=source, target=target).translate(text)
-        return {"original": text, "translated": result}
-    except Exception as e:
-        return {"original": text, "translated": "", "error": str(e)}
-
 class SpeakReq(BaseModel):
     text: str
 
@@ -281,44 +271,33 @@ def _play_mp3(mp3_bytes):
         sd.play(data, sr)
         sd.wait()
         return True
-    except Exception:
+    except Exception as e:
+        print(f"[TTS] playback error: {e}")
         return False
 
 def _speak_elevenlabs(text):
     api_key = os.environ.get("ELEVENLABS_API_KEY")
     voice_id = os.environ.get("ELEVENLABS_VOICE_ID")
-    if not api_key or not voice_id: return False
+    if not api_key or not voice_id:
+        print("[TTS] ElevenLabs key/voice missing")
+        return False
     try:
         from elevenlabs.client import ElevenLabs
         client = ElevenLabs(api_key=api_key)
-        audio = client.text_to_speech.convert(voice_id=voice_id, model_id="eleven_multilingual_v2", text=text, output_format="mp3_44100_128")
+        print("[TTS] ElevenLabs speaking...")
+        audio = client.text_to_speech.convert(
+            voice_id=voice_id,
+            model_id="eleven_multilingual_v2",
+            text=text,
+            output_format="mp3_44100_128",
+        )
         mp3_bytes = b"".join(audio)
-        if not mp3_bytes: return False
+        if not mp3_bytes:
+            print("[TTS] ElevenLabs returned empty audio")
+            return False
         return _play_mp3(mp3_bytes)
-    except Exception:
-        return False
-
-def _speak_windows(text):
-    try:
-        import win32com.client
-        sp = win32com.client.Dispatch("SAPI.SpVoice")
-        sp.Volume = 100
-        sp.Rate = -1
-        has_devanagari = bool(re.search(r"[\u0900-\u097F]", text))
-        voices = sp.GetVoices()
-        if has_devanagari:
-            for i in range(voices.Count):
-                if any(k in voices.Item(i).GetDescription() for k in ("Hindi", "Hemant", "Kalpana", "Heera")):
-                    sp.Voice = voices.Item(i)
-                    break
-        else:
-            for i in range(voices.Count):
-                if "David" in voices.Item(i).GetDescription():
-                    sp.Voice = voices.Item(i)
-                    break
-        sp.Speak(text)
-        return True
-    except Exception:
+    except Exception as e:
+        print(f"[TTS] ElevenLabs failed: {e}")
         return False
 
 @app.post("/speak")
@@ -327,15 +306,14 @@ def speak(req: SpeakReq):
     def _s():
         try:
             t = req.text.strip()[:1200]
-            if not t: return
+            if not t:
+                return
             clean = re.sub(r"[*_`#>\[\]()]", "", t)
             clean = re.sub(r"https?://\S+", "link", clean)
             clean = re.sub(r"\s+", " ", clean).strip()
-            ok = _speak_elevenlabs(clean)
-            if not ok:
-                _speak_windows(clean)
-        except Exception:
-            pass
+            _speak_elevenlabs(clean)
+        except Exception as e:
+            print(f"[TTS] EXCEPTION: {e}")
     threading.Thread(target=_s, daemon=True).start()
     return {"ok": True}
 

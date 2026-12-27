@@ -26,3 +26,7 @@ raone_screenshot.png
 .vscode/
 .DS_Store
 Thumbs.db
+credentials.json
+token.json
+_tts_cache/
+ravan_head.glb

@@ -6,6 +6,7 @@ import threading
 import time
 import requests
 from datetime import datetime, timedelta
+from mail_tools import check_emails
 
 def lock_pc():
     try:
@@ -91,12 +92,8 @@ def set_timer(seconds, message="Timer"):
         return f"Failed to set timer: {e}"
 
 def set_alarm(time_str, message="Alarm"):
-    """
-    time_str format: "HH:MM" (24-hour) e.g. "05:30", "18:45", or "5:30 AM", "5:30 PM"
-    """
     try:
         time_str = time_str.strip().upper()
-        # Try parsing 24h or 12h formats
         parsed = None
         for fmt in ("%H:%M", "%I:%M %p", "%I %p", "%H"):
             try:
@@ -110,7 +107,6 @@ def set_alarm(time_str, message="Alarm"):
         now = datetime.now()
         target = now.replace(hour=parsed.hour, minute=parsed.minute, second=0, microsecond=0)
         if target <= now:
-            # If the time has already passed today, set it for tomorrow
             target += timedelta(days=1)
 
         seconds = (target - now).total_seconds()
@@ -139,5 +135,6 @@ AVAILABLE_TOOLS = {
     "open_website": open_website,
     "open_app": open_app,
     "set_timer": set_timer,
-    "set_alarm": set_alarm
+    "set_alarm": set_alarm,
+    "check_emails": check_emails,
 }

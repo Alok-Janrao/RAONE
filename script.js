@@ -1,15 +1,15 @@
-
 /* ============================================================
-   RAONE HUD — script.js (FINAL CLEAN)
+   RAONE HUD — script.js (FINAL CLEAN + 10-HEAD HOLOGRAM)
    ============================================================ */
 
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js";
+import * as THREE from "three";
+import { initRavanHologram, setHologramMood, triggerRavanPulse } from "./hologram.js";
 
 let brainGroup = null;
 let brainRenderer = null;
 
 /* ============================================================
-   1. THREE.JS 3D NEURAL BRAIN
+   1. THREE.JS 3D NEURAL BRAIN (kept as fallback / unused when hologram runs)
    ============================================================ */
 function initBrain() {
     const canvas = document.getElementById('brainCanvas');
@@ -231,6 +231,11 @@ function setState(newState) {
         else if (newState === State.SPEAKING) { label.textContent = "SPEAKING"; phrase.textContent = "RAONE"; }
         else { label.textContent = "LISTENING FOR :"; phrase.textContent = '"LANKESH"'; }
     }
+
+    if (typeof setHologramMood === "function") {
+        setHologramMood(newState);
+    }
+
     currentState = newState;
 }
 
@@ -387,12 +392,13 @@ async function transcribeAndChat(audioBlob) {
         console.log("[RAONE] reply:", reply);
         appendChat("ai", reply);
 
+        if (typeof triggerRavanPulse === "function") triggerRavanPulse();
         setState(State.SPEAKING);
-        await fetch("/speak", {
+        fetch("/speak", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ text: reply }),
-        });
+        }).catch(() => {});
 
         const estimatedMs = Math.min(30000, 1500 + reply.length * 55);
         setTimeout(() => {
@@ -436,12 +442,15 @@ async function sendTextMessage(text) {
         const reply = (chatData.reply || "").trim();
         if (!reply) { setState(State.IDLE); return; }
         appendChat("ai", reply);
+
+        if (typeof triggerRavanPulse === "function") triggerRavanPulse();
         setState(State.SPEAKING);
-        await fetch("/speak", {
+        fetch("/speak", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ text: reply }),
-        });
+        }).catch(() => {});
+
         const estimatedMs = Math.min(30000, 1500 + reply.length * 55);
         setTimeout(() => { if (currentState === State.SPEAKING) setState(State.IDLE); }, estimatedMs);
     } catch (e) { setState(State.IDLE); }
@@ -593,11 +602,19 @@ function initChatAndDock() {
             const data = await res.json();
             const reply = (data.reply || "").trim();
             appendChat("ai", reply || "[no reply]");
-            await fetch("/speak", {
+
+            if (typeof triggerRavanPulse === "function") triggerRavanPulse();
+            setState(State.SPEAKING);
+            fetch("/speak", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ text: reply }),
-            });
+            }).catch(() => {});
+
+            const estimatedMs = Math.min(30000, 1500 + reply.length * 55);
+            setTimeout(() => {
+                if (currentState === State.SPEAKING) setState(State.IDLE);
+            }, estimatedMs);
         } catch (e) {
             appendChat("system", "[error: " + e + "]");
         }
@@ -639,13 +656,20 @@ function initChatAndDock() {
             runCommand(cmd);
         });
     });
+
+    document.querySelectorAll(".quick-card, .cmd-row").forEach((card) => {
+        card.addEventListener("click", () => {
+            const cmd = card.dataset.cmd;
+            if (cmd) runCommand(cmd);
+        });
+    });
 }
 
 /* ============================================================
    9. BOOT
    ============================================================ */
 window.addEventListener("DOMContentLoaded", () => {
-    initBrain();
+    initRavanHologram();
     initMicButton();
     initSparkle();
     initWakeToggle();
